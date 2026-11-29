@@ -183,15 +183,20 @@ public class CacheManager implements BroadcastInterface {
         var history = new PositionHistory();
         if (positionId > 0) {
             try {
+                long period = config.getLong(Keys.DATABASE_POSITION_PERIOD);
+                Date minTime = period > 0 ? new Date(System.currentTimeMillis() - period * 1000) : null;
+                var conditions = new ArrayList<Condition>();
+                conditions.add(new Condition.Equals("deviceId", deviceId));
+                conditions.add(new Condition.Equals("id", positionId));
                 Position position = storage.getObject(Position.class, new Request(
                         duration != null ? new Columns.Include("fixTime") : new Columns.All(),
-                        new Condition.And(
-                                new Condition.Equals("deviceId", deviceId), new Condition.Equals("id", positionId))));
+                        Condition.merge(conditions)));
                 if (position != null) {
                     if (duration != null) {
                         var to = position.getFixTime();
                         var from = new Date(to.getTime() - duration);
-                        try (var stream = PositionUtil.getPositionsStreamWithExtra(storage, deviceId, from, to)) {
+                        try (var stream = PositionUtil.getPositionsStreamWithExtra(
+                                storage, deviceId, from, to, minTime)) {
                             stream.forEach(loaded -> appendPosition(history, loaded));
                         }
                     } else {
@@ -276,11 +281,12 @@ public class CacheManager implements BroadcastInterface {
     @Override
     public <T extends BaseModel> void invalidateObject(
             boolean local, Class<T> clazz, long id, ObjectOperation operation) throws Exception {
-        if (clazz.equals(Device.class) && (operation == ObjectOperation.ADD || operation == ObjectOperation.UPDATE)) {
-            deviceLookupService.reset();
-        }
         if (local) {
             broadcastService.invalidateObject(true, clazz, id, operation);
+            return;
+        }
+        if (clazz.equals(Device.class)) {
+            deviceLookupService.reset();
         }
 
         synchronized (this) {
@@ -347,10 +353,6 @@ public class CacheManager implements BroadcastInterface {
     @Override
     public <T1 extends BaseModel, T2 extends BaseModel> void invalidatePermission(
             boolean local, Class<T1> clazz1, long id1, Class<T2> clazz2, long id2, boolean link) throws Exception {
-        if (local) {
-            broadcastService.invalidatePermission(true, clazz1, id1, clazz2, id2, link);
-        }
-
         synchronized (this) {
             if (clazz1.equals(User.class) && GroupedModel.class.isAssignableFrom(clazz2)) {
                 invalidatePermission(clazz2, id2, clazz1, id1, link);

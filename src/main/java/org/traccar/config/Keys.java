@@ -642,8 +642,9 @@ public final class Keys {
             List.of(KeyType.CONFIG), "\\w{3,15}");
 
     /**
-     * Limit latest position queries to a certain time period in seconds. This is useful for TimescaleDB
-     * to avoid scanning all time chunks. Default value is 7776000 seconds (90 days). Zero value disables the limit.
+     * Limit latest position and device position cache queries to a certain time period in seconds.
+     * Useful for TimescaleDB to avoid scanning all time chunks. Default value is 7776000 seconds (90 days).
+     * Zero value disables the limit.
      */
     public static final ConfigKey<Long> DATABASE_POSITION_PERIOD = new LongConfigKey(
             "database.positionPeriod",
@@ -680,6 +681,14 @@ public final class Keys {
             "database.positionBatchSize",
             List.of(KeyType.CONFIG),
             100);
+
+    /**
+     * Maximum number of concurrent position batch writers.
+     */
+    public static final ConfigKey<Integer> DATABASE_POSITION_BATCH_THREADS = new IntegerConfigKey(
+            "database.positionBatchThreads",
+            List.of(KeyType.CONFIG),
+            4);
 
     /**
      * Delay processing updates to device status and latest position by this many milliseconds, merging updates
@@ -1588,6 +1597,13 @@ public final class Keys {
             List.of(KeyType.CONFIG));
 
     /**
+     * Enable server-side Excel report generation for downloads and email attachments. Disabled by default.
+     */
+    public static final ConfigKey<Boolean> REPORT_EXCEL_ENABLED = new BooleanConfigKey(
+            "report.excel.enabled",
+            List.of(KeyType.CONFIG));
+
+    /**
      * Maximum time period for reports in seconds. Can be useful to prevent users from requesting unreasonably long
      * reports. By default, there is no limit.
      */
@@ -1603,6 +1619,15 @@ public final class Keys {
             "report.maxPositions",
             List.of(KeyType.CONFIG),
             50000);
+
+    /**
+     * Maximum number of rows in a trips or stops report for on-demand geocoding, across all devices.
+     * Larger reports only use stored addresses. Set to 0 to disable report geocoding.
+     */
+    public static final ConfigKey<Integer> REPORT_GEOCODER_LIMIT = new IntegerConfigKey(
+            "report.geocoderLimit",
+            List.of(KeyType.CONFIG),
+            50);
 
     /**
      * Time threshold for fast reports. Fast reports are more efficient, but less accurate and missing some information.
@@ -1741,8 +1766,8 @@ public final class Keys {
             List.of(KeyType.CONFIG, KeyType.DEVICE));
 
     /**
-     * Filter records with fix time in the future. The value is specified in seconds. Records that have fix time more
-     * than the specified number of seconds later than current server time would be filtered out.
+     * Filter records with fix or device time in the future. The value is specified in seconds. Records that have fix
+     * or device time more than the specified number of seconds later than current server time would be filtered out.
      */
     public static final ConfigKey<Long> FILTER_FUTURE = new LongConfigKey(
             "filter.future",
@@ -1750,8 +1775,8 @@ public final class Keys {
             86400L);
 
     /**
-     * Filter records with fix time in the past. The value is specified in seconds. Records that have fix time more
-     * than the specified number of seconds before current server time would be filtered out.
+     * Filter records with fix or device time in the past. The value is specified in seconds. Records that have fix
+     * or device time more than the specified number of seconds before current server time would be filtered out.
      */
     public static final ConfigKey<Long> FILTER_PAST = new LongConfigKey(
             "filter.past",
