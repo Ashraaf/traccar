@@ -817,6 +817,9 @@ public class Jt808ProtocolDecoder extends BaseProtocolDecoder {
                 case 0x14:
                     position.set("videoAlarm", buf.readUnsignedInt());
                     break;
+                case 0x15:
+                    position.set("videoSignalLoss", buf.readUnsignedInt());
+                    break;
                 case 0x25:
                     position.set(Position.KEY_INPUT, buf.readUnsignedInt());
                     break;
@@ -1012,8 +1015,7 @@ public class Jt808ProtocolDecoder extends BaseProtocolDecoder {
                             position.set("lock" + i + "Id", ByteBufUtil.hexDump(buf.readSlice(5)));
                             position.set("lock" + i + "Card", ByteBufUtil.hexDump(buf.readSlice(5)));
                             position.set("lock" + i + "Battery", buf.readUnsignedByte());
-                            int status = buf.readUnsignedShort();
-                            position.set("lock" + i + "Locked", !BitUtil.check(status, 5));
+                            position.set("lock" + i + "Status", buf.readUnsignedShort());
                         }
                     }
                     break;
@@ -1427,7 +1429,7 @@ public class Jt808ProtocolDecoder extends BaseProtocolDecoder {
                         position.set(Position.KEY_HUMIDITY, buf.readUnsignedShort() / 10.0);
                     } else if (length >= 9) {
                         buf.skipBytes(length); // apn information
-                    } else {
+                    } else if (length >= 4) {
                         position.set(Position.KEY_BATTERY, buf.readUnsignedInt() / 1000.0);
                         if (length >= 5) {
                             short batteryStatus = buf.readUnsignedByte();
@@ -1669,7 +1671,7 @@ public class Jt808ProtocolDecoder extends BaseProtocolDecoder {
 
         int type = buf.readUnsignedByte();
 
-        if (type == 0x01 || type == 0x04) {
+        if (type == 0x01 || type == 0x04 || type == 0x83) {
 
             int length = buf.readableBytes() - 2;
             if (BufferUtil.isPrintable(buf, length)) {
